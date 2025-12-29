@@ -1,0 +1,142 @@
+-- BRM5 | Fahmizar | ESP + Auto Aim Inline
+do
+local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
+local UIS=game:GetService("UserInputService")
+local Camera=workspace.CurrentCamera
+local LP=Players.LocalPlayer
+
+-- SETTINGS
+local ESP,trueESP_PLAYER,trueESP_NPC=true,true,true
+local AIMBOT,trueAIM_SMOOTH,RIGHT_CLICK_HOLD=true,0.25,false
+
+-- GUI
+local gui=Instance.new("ScreenGui",game.CoreGui)
+gui.Name="BRM5_Fahmizar"
+local frame=Instance.new("Frame",gui)
+frame.Size=UDim2.fromOffset(240,260)
+frame.Position=UDim2.fromOffset(40,200)
+frame.BackgroundColor3=Color3.fromRGB(25,25,25)
+frame.Active=true
+frame.Draggable=true
+Instance.new("UICorner",frame).CornerRadius=UDim.new(0,10)
+local title=Instance.new("TextLabel",frame)
+title.Size=UDim2.new(1,0,0,35)
+title.Text="BRM5 MENU"
+title.BackgroundTransparency=1
+title.TextColor3=Color3.new(1,1,1)
+title.Font=Enum.Font.GothamBold
+local function button(text,y)
+    local b=Instance.new("TextButton",frame)
+    b.Size=UDim2.new(1,-20,0,35)
+    b.Position=UDim2.new(0,10,0,y)
+    b.Text=text
+    b.BackgroundColor3=Color3.fromRGB(40,40,40)
+    b.TextColor3=Color3.new(1,1,1)
+    b.Font=Enum.Font.Gotham
+    Instance.new("UICorner",b)
+    return b
+end
+local espBtn=button("ESP : ON",50)
+local playerESPBtn=button("ESP Player : ON",95)
+local npcESPBtn=button("ESP NPC : ON",140)
+local hideBtn=button("HIDE MENU",185)
+
+-- ESP
+local highlights={}
+local function isPlayerCharacter(model)
+    return Players:GetPlayerFromCharacter(model)~=nil
+end
+local function isNPC(model)
+    return model:IsA("Model") and model:FindFirstChild("Humanoid") and model:FindFirstChild("Head") and not Players:GetPlayerFromCharacter(model)
+end
+local function addESP(model,color)
+    if highlights[model] then return end
+    local h=Instance.new("Highlight")
+    h.FillColor=color
+    h.OutlineColor=Color3.new(1,1,1)
+    h.FillTransparency=0.5
+    h.Parent=model
+    highlights[model]=h
+end
+local function removeESP()
+    for _,h in pairs(highlights) do
+        if h then h:Destroy() end
+    end
+    table.clear(highlights)
+end
+
+-- AUTO AIM
+local function getClosestHead()
+    local closestHead=nil
+    local closestDist=300
+    local center=Vector2.new(Camera.ViewportSize.X/2,Camera.ViewportSize.Y/2)
+    for _,m in pairs(workspace:GetChildren()) do
+        if (trueESP_PLAYER and isPlayerCharacter(m)) or (trueESP_NPC and isNPC(m)) then
+            local head=m:FindFirstChild("Head")
+            local humanoid=m:FindFirstChild("Humanoid")
+            if head and humanoid and humanoid.Health>0 then
+                local pos,onScreen=Camera:WorldToViewportPoint(head.Position)
+                if onScreen then
+                    local dist=(Vector2.new(pos.X,pos.Y)-center).Magnitude
+                    if dist<closestDist then
+                        closestDist=dist
+                        closestHead=head
+                    end
+                end
+            end
+        end
+    end
+    return closestHead
+end
+
+-- MAIN LOOP
+RunService.RenderStepped:Connect(function()
+    if ESP then
+        for _,m in pairs(workspace:GetChildren()) do
+            if trueESP_PLAYER and isPlayerCharacter(m) then addESP(m,Color3.fromRGB(0,255,0))
+            elseif trueESP_NPC and isNPC(m) then addESP(m,Color3.fromRGB(255,0,0)) end
+        end
+    end
+    if AIMBOT and RIGHT_CLICK_HOLD then
+        local head=getClosestHead()
+        if head then
+            local camCF=Camera.CFrame
+            Camera.CFrame=camCF:Lerp(CFrame.new(camCF.Position,head.Position),trueAIM_SMOOTH)
+        end
+    end
+end)
+
+-- BUTTON EVENTS
+espBtn.MouseButton1Click:Connect(function()
+    ESP=not ESP
+    espBtn.Text="ESP : "..(ESP and "ON" or "OFF")
+    if not ESP then removeESP() end
+end)
+playerESPBtn.MouseButton1Click:Connect(function()
+    trueESP_PLAYER=not trueESP_PLAYER
+    playerESPBtn.Text="ESP Player : "..(trueESP_PLAYER and "ON" or "OFF")
+end)
+npcESPBtn.MouseButton1Click:Connect(function()
+    trueESP_NPC=not trueESP_NPC
+    npcESPBtn.Text="ESP NPC : "..(trueESP_NPC and "ON" or "OFF")
+end)
+hideBtn.MouseButton1Click:Connect(function()
+    frame.Visible=not frame.Visible
+end)
+
+-- MOUSE RIGHT CLICK HOLD
+UIS.InputBegan:Connect(function(input,gp)
+    if input.UserInputType==Enum.UserInputType.MouseButton2 then RIGHT_CLICK_HOLD=true end
+end)
+UIS.InputEnded:Connect(function(input,gp)
+    if input.UserInputType==Enum.UserInputType.MouseButton2 then RIGHT_CLICK_HOLD=false end
+end)
+
+-- HOTKEY TOGGLE MENU
+UIS.InputBegan:Connect(function(i,gp)
+    if not gp and i.KeyCode==Enum.KeyCode.RightControl then
+        frame.Visible=not frame.Visible
+    end
+end)
+end
